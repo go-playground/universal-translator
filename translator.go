@@ -209,10 +209,6 @@ func (t *translator) AddCardinal(key interface{}, text string, rule locales.Plur
 		if len(tarr) > 0 && tarr[rule] != nil && !override {
 			return &ErrConflictingTranslation{locale: t.Locale(), key: key, rule: rule, text: text}
 		}
-
-	} else {
-		tarr = make([]*transText, 7)
-		t.cardinalTanslations[key] = tarr
 	}
 
 	trans := &transText{
@@ -220,16 +216,19 @@ func (t *translator) AddCardinal(key interface{}, text string, rule locales.Plur
 		indexes: make([]int, 2),
 	}
 
-	tarr[rule] = trans
-
 	idx := strings.Index(text, paramZero)
 	if idx == -1 {
-		tarr[rule] = nil
 		return &ErrCardinalTranslation{text: fmt.Sprintf("error: parameter '%s' not found, may want to use 'Add' instead of 'AddCardinal'. locale: '%s' key: '%v' text: '%s'", paramZero, t.Locale(), key, text)}
 	}
 
 	trans.indexes[0] = idx
 	trans.indexes[1] = idx + len(paramZero)
+
+	if !ok {
+		tarr = make([]*transText, 7)
+		t.cardinalTanslations[key] = tarr
+	}
+	tarr[rule] = trans
 
 	return nil
 }
@@ -261,10 +260,6 @@ func (t *translator) AddOrdinal(key interface{}, text string, rule locales.Plura
 		if len(tarr) > 0 && tarr[rule] != nil && !override {
 			return &ErrConflictingTranslation{locale: t.Locale(), key: key, rule: rule, text: text}
 		}
-
-	} else {
-		tarr = make([]*transText, 7)
-		t.ordinalTanslations[key] = tarr
 	}
 
 	trans := &transText{
@@ -272,16 +267,19 @@ func (t *translator) AddOrdinal(key interface{}, text string, rule locales.Plura
 		indexes: make([]int, 2),
 	}
 
-	tarr[rule] = trans
-
 	idx := strings.Index(text, paramZero)
 	if idx == -1 {
-		tarr[rule] = nil
 		return &ErrOrdinalTranslation{text: fmt.Sprintf("error: parameter '%s' not found, may want to use 'Add' instead of 'AddOrdinal'. locale: '%s' key: '%v' text: '%s'", paramZero, t.Locale(), key, text)}
 	}
 
 	trans.indexes[0] = idx
 	trans.indexes[1] = idx + len(paramZero)
+
+	if !ok {
+		tarr = make([]*transText, 7)
+		t.ordinalTanslations[key] = tarr
+	}
+	tarr[rule] = trans
 
 	return nil
 }
@@ -311,10 +309,6 @@ func (t *translator) AddRange(key interface{}, text string, rule locales.PluralR
 		if len(tarr) > 0 && tarr[rule] != nil && !override {
 			return &ErrConflictingTranslation{locale: t.Locale(), key: key, rule: rule, text: text}
 		}
-
-	} else {
-		tarr = make([]*transText, 7)
-		t.rangeTanslations[key] = tarr
 	}
 
 	trans := &transText{
@@ -322,11 +316,8 @@ func (t *translator) AddRange(key interface{}, text string, rule locales.PluralR
 		indexes: make([]int, 4),
 	}
 
-	tarr[rule] = trans
-
 	idx := strings.Index(text, paramZero)
 	if idx == -1 {
-		tarr[rule] = nil
 		return &ErrRangeTranslation{text: fmt.Sprintf("error: parameter '%s' not found, are you sure you're adding a Range Translation? locale: '%s' key: '%v' text: '%s'", paramZero, t.Locale(), key, text)}
 	}
 
@@ -335,12 +326,17 @@ func (t *translator) AddRange(key interface{}, text string, rule locales.PluralR
 
 	idx = strings.Index(text, paramOne)
 	if idx == -1 {
-		tarr[rule] = nil
 		return &ErrRangeTranslation{text: fmt.Sprintf("error: parameter '%s' not found, a Range Translation requires two parameters. locale: '%s' key: '%v' text: '%s'", paramOne, t.Locale(), key, text)}
 	}
 
 	trans.indexes[2] = idx
 	trans.indexes[3] = idx + len(paramOne)
+
+	if !ok {
+		tarr = make([]*transText, 7)
+		t.rangeTanslations[key] = tarr
+	}
+	tarr[rule] = trans
 
 	return nil
 }
