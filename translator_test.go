@@ -7,6 +7,7 @@ import (
 	"github.com/go-playground/locales"
 	"github.com/go-playground/locales/en"
 	"github.com/go-playground/locales/en_CA"
+	"github.com/go-playground/locales/ja"
 	"github.com/go-playground/locales/nl"
 )
 
@@ -995,5 +996,47 @@ func TestLiteralBraces(t *testing.T) {
 		if s != tt.expected {
 			t.Errorf("T(%q): Expected '%s' Got '%s'", tt.key, tt.expected, s)
 		}
+	}
+}
+
+func TestRejectedPluralTranslation(t *testing.T) {
+	cardinal := func(tr Translator) (string, error) { return tr.C("days", 2, 0, "2") }
+	ordinal := func(tr Translator) (string, error) { return tr.O("days", 2, 0, "2") }
+	interval := func(tr Translator) (string, error) { return tr.R("days", 1, 0, 2, 0, "1", "2") }
+
+	for _, tt := range []struct {
+		name                 string
+		add                  func(Translator, interface{}, string, locales.PluralRule, bool) error
+		lookup               func(Translator) (string, error)
+		valid, invalid, want string
+	}{
+		{"cardinal", Translator.AddCardinal, cardinal, "{0} days", "days", "2 days"},
+		{"ordinal", Translator.AddOrdinal, ordinal, "day {0}", "day", "day 2"},
+		{"range missing start", Translator.AddRange, interval, "{0}-{1} days", "{1} days", "1-2 days"},
+		{"range missing end", Translator.AddRange, interval, "{0}-{1} days", "{0} days", "1-2 days"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			// Japanese uses only the Other rule for all three plural types.
+			tr := New(ja.New()).GetFallback()
+			if err := tt.add(tr, "days", tt.invalid, locales.PluralRuleOther, false); err == nil {
+				t.Fatal("expected invalid translation to be rejected")
+			}
+			if err := tr.VerifyTranslations(); err != nil {
+				t.Errorf("rejected translation left an incomplete entry: %v", err)
+			}
+
+			if err := tt.add(tr, "days", tt.valid, locales.PluralRuleOther, false); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.add(tr, "days", tt.invalid, locales.PluralRuleOther, true); err == nil {
+				t.Fatal("expected invalid override to be rejected")
+			}
+			if err := tr.VerifyTranslations(); err != nil {
+				t.Fatalf("rejected override removed the original translation: %v", err)
+			}
+			if got, err := tt.lookup(tr); err != nil || got != tt.want {
+				t.Errorf("lookup after rejected override = %q, %v, want %q, nil", got, err, tt.want)
+			}
+		})
 	}
 }
