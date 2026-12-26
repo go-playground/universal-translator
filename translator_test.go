@@ -461,6 +461,11 @@ func TestRangeTranslation(t *testing.T) {
 			rule:     locales.PluralRuleOther,
 			expected: nil,
 		},
+		{
+			key:   "bounds",
+			trans: "maximaal {1} dag (minimaal {0})",
+			rule:  locales.PluralRuleOne,
+		},
 		// bad translation
 		{
 			key:           "day",
@@ -528,6 +533,14 @@ func TestRangeTranslation(t *testing.T) {
 			param1:   string(nl.FmtNumber(0, 0)),
 			param2:   string(nl.FmtNumber(2, 0)),
 			expected: "er zijn 0-2 dagen over",
+		},
+		{
+			key:      "bounds",
+			num1:     0,
+			num2:     1,
+			param1:   "0",
+			param2:   "1",
+			expected: "maximaal 1 dag (minimaal 0)",
 		},
 		// bad translations from here
 		{
