@@ -47,6 +47,18 @@ Please see https://godoc.org/github.com/go-playground/universal-translator for u
 - [Full - no files](https://github.com/go-playground/universal-translator/tree/master/_examples/full-no-files)
 - [Full - with files](https://github.com/go-playground/universal-translator/tree/master/_examples/full-with-files)
 
+Reordering parameters by locale
+-------------------------------
+For plain substitutions, `{0}` refers to the first argument after the key in `T`, and `{1}` to the second.
+Keep the arguments in the same order and change the placeholder order in each locale's translation.
+
+For example, call `trans.T("minimum", "USD", "100")` in both locales:
+
+| Locale | Translation for `minimum` | Result |
+| --- | --- | --- |
+| `en` | `{0} {1}` | `USD 100` |
+| `ar` | `{1} {0}` | `100 USD` |
+
 File formatting
 --------------
 All types, Plain substitution, Cardinal, Ordinal and Range translations can all be contained within the same file(s);
