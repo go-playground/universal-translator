@@ -422,12 +422,19 @@ func (t *translator) R(key interface{}, num1 float64, digits1 uint64, num2 float
 
 	trans := tarr[rule]
 
+	// Render in text order even when the translation puts {1} before {0}.
+	first, second := trans.indexes[:2], trans.indexes[2:]
+	if second[0] < first[0] {
+		first, second = second, first
+		param1, param2 = param2, param1
+	}
+
 	b := make([]byte, 0, 64)
-	b = append(b, trans.text[:trans.indexes[0]]...)
+	b = append(b, trans.text[:first[0]]...)
 	b = append(b, param1...)
-	b = append(b, trans.text[trans.indexes[1]:trans.indexes[2]]...)
+	b = append(b, trans.text[first[1]:second[0]]...)
 	b = append(b, param2...)
-	b = append(b, trans.text[trans.indexes[3]:]...)
+	b = append(b, trans.text[second[1]:]...)
 
 	return string(b), nil
 }
