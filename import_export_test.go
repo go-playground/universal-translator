@@ -2,6 +2,8 @@ package ut
 
 import (
 	"fmt"
+	"math"
+	"strings"
 	"testing"
 
 	"os"
@@ -129,6 +131,11 @@ func TestExportImportBasic(t *testing.T) {
 			expected: "Welcome Joeybloggs to the The Test.",
 		},
 		{
+			key:      -1,
+			params:   []string{"Joeybloggs"},
+			expected: "Welcome Joeybloggs",
+		},
+		{
 			key:      "test_trans2",
 			params:   []string{"Joeybloggs", "The Test"},
 			expected: "Joeybloggs to the The Test.",
@@ -159,6 +166,53 @@ func TestExportImportBasic(t *testing.T) {
 			if !tt.expectedError || (tt.expectedError && err != ErrUnknownTranslation) {
 				t.Errorf("Expected '%s' Got '%s'", tt.expected, s)
 			}
+		}
+	}
+}
+
+func TestExportImportPluralIntegerKeys(t *testing.T) {
+	e := en.New()
+	uni := New(e, e)
+	tr := uni.GetFallback()
+	// On 64-bit platforms this key cannot be represented exactly as a float64.
+	const key = math.MaxInt
+	if err := tr.AddCardinal(key, "{0} day", locales.PluralRuleOne, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.AddOrdinal(key, "{0}nd", locales.PluralRuleTwo, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.AddRange(key, "{0}-{1} days", locales.PluralRuleOther, false); err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	if err := uni.Export(FormatJSON, dir); err != nil {
+		t.Fatal(err)
+	}
+	uni = New(e, e)
+	if err := uni.Import(FormatJSON, dir); err != nil {
+		t.Fatal(err)
+	}
+
+	tr = uni.GetFallback()
+	if got, err := tr.C(key, 1, 0, "1"); err != nil || got != "1 day" {
+		t.Errorf("C() = %q, %v, want %q, nil", got, err, "1 day")
+	}
+	if got, err := tr.O(key, 2, 0, "2"); err != nil || got != "2nd" {
+		t.Errorf("O() = %q, %v, want %q, nil", got, err, "2nd")
+	}
+	if got, err := tr.R(key, 1, 0, 2, 0, "1", "2"); err != nil || got != "1-2 days" {
+		t.Errorf("R() = %q, %v, want %q, nil", got, err, "1-2 days")
+	}
+}
+
+func TestImportInvalidIntegerKeys(t *testing.T) {
+	e := en.New()
+	for _, key := range []string{"0.5", "9223372036854775808"} {
+		data := `[{"locale":"en","key":` + key + `,"trans":"test"}]`
+		if err := New(e, e).ImportByReader(FormatJSON, strings.NewReader(data)); err == nil {
+			t.Errorf("expected error for key %s", key)
 		}
 	}
 }
