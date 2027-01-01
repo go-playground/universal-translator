@@ -1,10 +1,12 @@
 package ut
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"io"
 
@@ -18,6 +20,24 @@ type translation struct {
 	PluralType       string      `json:"type,omitempty"`
 	PluralRule       string      `json:"rule,omitempty"`
 	OverrideExisting bool        `json:"override,omitempty"`
+}
+
+// UnmarshalJSON preserves integer keys without rounding them through float64.
+func (t *translation) UnmarshalJSON(data []byte) error {
+	type wireTranslation translation
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	if err := dec.Decode((*wireTranslation)(t)); err != nil {
+		return err
+	}
+	if n, ok := t.Key.(json.Number); ok {
+		key, err := strconv.Atoi(n.String())
+		if err != nil {
+			return err
+		}
+		t.Key = key
+	}
+	return nil
 }
 
 const (
@@ -78,7 +98,7 @@ func (t *UniversalTranslator) Export(format ImportExportFormat, dirname string) 
 
 				trans = append(trans, translation{
 					Locale:      locale.Locale(),
-					Key:         k.(string),
+					Key:         k,
 					Translation: plural.text,
 					PluralType:  cardinalType,
 					PluralRule:  locales.PluralRule(i).String(),
@@ -98,7 +118,7 @@ func (t *UniversalTranslator) Export(format ImportExportFormat, dirname string) 
 
 				trans = append(trans, translation{
 					Locale:      locale.Locale(),
-					Key:         k.(string),
+					Key:         k,
 					Translation: plural.text,
 					PluralType:  ordinalType,
 					PluralRule:  locales.PluralRule(i).String(),
@@ -118,7 +138,7 @@ func (t *UniversalTranslator) Export(format ImportExportFormat, dirname string) 
 
 				trans = append(trans, translation{
 					Locale:      locale.Locale(),
-					Key:         k.(string),
+					Key:         k,
 					Translation: plural.text,
 					PluralType:  rangeType,
 					PluralRule:  locales.PluralRule(i).String(),
